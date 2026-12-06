@@ -59,9 +59,14 @@ export function toast(t: string, undo?: () => void) {
   $('#toastB').hidden = !undo;
   toastFn = undo;
   $('#toast').hidden = false;
-  clearTimeout(toastT);
-  toastT = setTimeout(() => ($('#toast').hidden = true), undo ? 6000 : 2200);
+  toastMs = undo ? 8000 : 2400;
+  armToast();
 }
+let toastMs = 2400;
+const armToast = () => {
+  clearTimeout(toastT);
+  toastT = setTimeout(() => ($('#toast').hidden = true), toastMs);
+};
 
 export async function copy(t: string) {
   try {
@@ -73,6 +78,10 @@ export async function copy(t: string) {
 }
 
 export function initPop() {
+  // マウスを乗せている間・フォーカスがある間は消さない
+  $('#toast').addEventListener('pointerenter', () => clearTimeout(toastT));
+  $('#toast').addEventListener('pointerleave', armToast);
+  $('#toast').addEventListener('focusin', () => clearTimeout(toastT));
   $('#toastB').onclick = () => {
     toastFn?.();
     toastFn = null;

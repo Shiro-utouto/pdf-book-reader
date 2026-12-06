@@ -123,6 +123,7 @@ test('バックアップの書き出しと読み込み', async ({ page, context 
   await openBook(page);
   await page.keyboard.press('h');
   await dragOverText(page, 1, 4);
+  await expect(page.locator(`${pg(1)} .mk i`)).toHaveCount(1);
   await page.keyboard.press('b');
   await page.locator('#bmN').fill('表紙');
   await page.locator('#bmN').press('Enter');

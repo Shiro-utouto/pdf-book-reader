@@ -11,6 +11,8 @@ export async function setup(page: Page) {
     if (!localStorage.getItem('hbr-g')) localStorage.setItem('hbr-g', JSON.stringify({ anim: false }));
   });
   await page.goto('/');
+  // 文字（Web フォント）が読み込まれて、画面の大きさが落ち着くまで待つ
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
 }
 
 export async function openBook(page: Page) {
