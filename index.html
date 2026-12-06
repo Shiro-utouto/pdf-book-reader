@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PDFブックリーダー</title>
+<meta name="description" content="PDFを本のようにめくって読み、マーカー・付箋・しおり・辞書・翻訳で勉強できるビューア">
+<meta name="theme-color" content="#24392f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ブックリーダー">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Shippori+Mincho:wght@600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<header class="tb">
+  <div class="tb-l">
+    <button class="ib" id="bSide" data-tip="本棚・目次・メモ・検索" aria-label="本棚・目次・メモ・検索"><i data-icon="panel-left"></i></button>
+    <div class="ttl" id="ttl">PDFブックリーダー</div>
+  </div>
+  <div class="tb-c">
+    <div class="seg" id="tools" aria-label="道具">
+      <button data-t="select" aria-pressed="true" data-tip="選択・辞書・コピー" data-key="V"><i data-icon="mouse-pointer-2"></i><span>選択</span></button>
+      <button data-t="mark" aria-pressed="false" data-tip="マーカー（Shift+ドラッグで範囲）" data-key="H"><i data-icon="highlighter"></i><span>マーカー</span></button>
+      <button data-t="note" aria-pressed="false" data-tip="付箋" data-key="N"><i data-icon="sticky-note"></i><span>付箋</span></button>
+      <button data-t="erase" aria-pressed="false" data-tip="消しゴム：なぞって消す" data-key="E"><i data-icon="eraser"></i><span>消しゴム</span></button>
+    </div>
+    <button class="ib" id="bRange" aria-pressed="false" data-tip="範囲で囲む" data-key="R" aria-label="範囲で囲む"><i data-icon="square-dashed"></i></button>
+    <div class="cols" id="cols" aria-label="色"></div>
+  </div>
+  <div class="tb-r">
+    <button class="ib" id="bBm" aria-pressed="false" data-tip="しおり" data-key="B" aria-label="しおり"><i data-icon="bookmark"></i></button>
+    <button class="ib" id="bView" data-tip="表示の設定" aria-label="表示の設定"><i data-icon="book-open"></i></button>
+    <button class="ib" id="bText" data-tip="文字・辞書・翻訳" aria-label="文字・翻訳"><i data-icon="languages"></i></button>
+  </div>
+</header>
+
+<div class="app" id="app">
+<aside class="side" id="side" aria-label="本棚・目次・メモ・検索">
+  <div class="tabs" role="tablist">
+    <button role="tab" data-tab="lib" aria-selected="true">本棚</button>
+    <button role="tab" data-tab="pages" aria-selected="false">ページ</button>
+    <button role="tab" data-tab="toc" aria-selected="false">目次</button>
+    <button role="tab" data-tab="memo" aria-selected="false">メモ</button>
+    <button role="tab" data-tab="find" aria-selected="false">検索</button>
+  </div>
+  <div class="pane" id="p-lib">
+    <button class="btn pri wide-btn" id="bOpen2"><i data-icon="file-plus-2"></i>PDFを開く</button>
+    <h3>最近の本</h3><div id="libList"></div>
+    <section class="card">
+      <h3><i data-icon="hard-drive"></i>保存とバックアップ</h3>
+      <p class="tag" id="saveWhere">書き込みとPDFはこの端末のブラウザに保存されます。</p>
+      <p class="tag">しおり・マーカー・付箋・目次・文字認識の結果を1つのファイルにまとめます。別の端末で読み込むと、同じPDFを開いたときに書き込みが出ます。</p>
+      <div class="acts"><button class="btn" id="bBackup"><i data-icon="download"></i>書き出す</button><button class="btn" id="bRestore"><i data-icon="upload"></i>読み込む</button></div>
+      <p class="tag" id="persistSt"></p>
+    </section>
+    <button class="btn wide-btn" id="bInstall" hidden><i data-icon="monitor-down"></i>アプリとしてインストール</button>
+  </div>
+  <div class="pane" id="p-pages" hidden><div class="thumbs" id="thumbs"></div></div>
+  <div class="pane toc" id="p-toc" hidden></div>
+  <div class="pane" id="p-memo" hidden>
+    <div id="memoList"></div>
+    <button class="btn wide-btn" id="bExport" hidden><i data-icon="file-down"></i>メモを書き出す（Markdown）</button>
+  </div>
+  <div class="pane" id="p-find" hidden>
+    <form class="srch" id="fFind"><i data-icon="search"></i><input id="qFind" type="search" placeholder="本の中を検索" aria-label="検索語"><button class="btn">検索</button></form>
+    <p class="emp" id="findStat"></p><div id="findList"></div>
+  </div>
+</aside>
+
+<section class="stage" id="stage" aria-label="ページ">
+  <div class="book" id="book"></div>
+  <button class="edge l" id="eL" aria-label="前のページ" hidden><i data-icon="chevron-left"></i></button>
+  <button class="edge r" id="eR" aria-label="次のページ" hidden><i data-icon="chevron-right"></i></button>
+  <div class="empty" id="empty">
+    <svg class="art" viewBox="0 0 400 300" aria-hidden="true">
+      <ellipse cx="200" cy="268" rx="170" ry="16" fill="#000" opacity=".25"/>
+      <path d="M200 70c-40-20-110-26-170-14v190c60-12 130-6 170 14z" fill="#e9e4d6"/>
+      <path d="M200 70c40-20 110-26 170-14v190c-60-12-130-6-170 14z" fill="#d9d3c3"/>
+      <path d="M200 62c-38-20-104-26-162-14v188c58-12 124-6 162 14z" fill="#fbfaf6"/>
+      <path d="M200 62c38-20 104-26 162-14v188c-58-12-124-6-162 14z" fill="#f4f1e8"/>
+      <g stroke="#c9c4b5" stroke-width="5" stroke-linecap="round"><path d="M62 82c36-5 82-2 116 10M62 104c36-5 82-2 116 10M62 126c36-5 82-2 116 10M62 148c36-5 60-3 90 4M62 192c36-5 82-2 116 10M62 214c36-5 70-3 100 6"/><path d="M222 92c34-12 80-15 116-10M222 114c34-12 80-15 116-10M222 158c34-12 80-15 116-10M222 180c34-12 80-15 116-10M222 202c34-12 56-13 84-10"/></g>
+      <path d="M60 145c34-5 70-3 96 5" stroke="#ffd84d" stroke-width="13" stroke-linecap="round" opacity=".75"/>
+      <path d="M222 136c34-12 70-14 104-10" stroke="#7ee08a" stroke-width="13" stroke-linecap="round" opacity=".6"/>
+      <path d="M300 40h22v34l-11-9-11 9z" fill="#d23a2a" transform="rotate(4 311 57)"/>
+      <path d="M311 52v-40" stroke="#d23a2a" stroke-width="4"/>
+      <rect x="250" y="216" width="54" height="50" rx="3" fill="#ff8fb8" transform="rotate(-6 277 241)"/>
+      <path d="M260 232h30M260 244h22" stroke="#fff" stroke-width="4" stroke-linecap="round" transform="rotate(-6 277 241)"/>
+      <path d="M200 62v202" stroke="#000" stroke-opacity=".12" stroke-width="6"/>
+    </svg>
+    <div class="hero">
+      <p class="eyebrow">STUDY BOOK READER</p>
+      <h1>PDFを、本のように読む</h1>
+      <p>めくって、線を引いて、付箋を貼って、しおりを挟む。英語の本は、単語をダブルクリックすると意味が出ます。書き込みは自動で保存され、次に開くと続きから読めます。</p>
+      <div class="row"><button class="btn pri" id="bOpen"><i data-icon="file-plus-2"></i>PDFを開く</button><button class="btn" id="bSample"><i data-icon="book-open-text"></i>使い方ブックを見る</button></div>
+      <p class="hint">PDFをこの画面にドロップしても開けます。</p>
+      <ul id="recent" class="recent"></ul>
+    </div>
+  </div>
+  <div class="loadmsg" id="loadMsg" hidden><span class="spin"></span>読み込み中…</div>
+</section>
+
+<aside class="panel" id="panel" aria-label="文字と翻訳">
+  <div class="hd"><b>文字・翻訳</b><div class="chips" id="pChips"></div><button class="ib" id="bPanelX" aria-label="閉じる"><i data-icon="x"></i></button></div>
+  <div class="pane">
+    <section class="card">
+      <h3 id="txtLabel">このページの文字</h3>
+      <div class="box" id="txtBox" data-ph="このページには文字データがありません。画像だけのページは「文字認識」で読み取れます。"></div>
+      <div class="acts">
+        <button class="btn" id="bCopyTxt"><i data-icon="copy"></i>コピー</button>
+        <button class="btn pri" id="bOcrL" hidden>文字認識（無料・端末内）</button>
+      </div>
+      <label class="eng">認識のしかた <select id="ocrEng" aria-label="文字認識のしかた"><option value="auto">自動（おすすめ）</option><option value="en">英語の本</option><option value="ndl">日本語の本（高精度）</option><option value="tess">日英まじり</option></select></label>
+      <p class="tag" id="ocrNote"></p>
+      <button class="btn" id="bNdlPrep" hidden>高精度モデルを今ダウンロードしておく</button>
+      <p class="tag st-line" id="ocrSt"></p>
+      <button class="btn wide-btn" id="bOcrAll">文字のないページをまとめて文字認識</button>
+    </section>
+    <section class="card">
+      <h3>翻訳</h3>
+      <div class="acts"><select id="trTo" aria-label="訳す先"><option value="auto">自動（日⇄英）</option><option value="ja">日本語へ</option><option value="en">英語へ</option></select><button class="btn" id="bTrPage"><i data-icon="languages"></i>このページを訳す</button></div>
+      <div class="box" id="trBox" data-ph="「このページを訳す」で、上の文字を訳します。単語は、ページの上でダブルクリック（iPad は長押し）すると意味が出ます。"></div>
+      <div class="acts"><button class="btn" id="bCopyTr"><i data-icon="copy"></i>訳をコピー</button><span class="tag" id="trVia"></span></div>
+    </section>
+  </div>
+</aside>
+</div>
+
+<footer class="bb">
+  <button class="ib" id="bPrev" aria-label="前へ" data-tip="前へ" data-key="←"><i data-icon="chevron-left"></i></button>
+  <form class="pgn" id="fJump"><input id="pIn" inputmode="numeric" aria-label="ページ番号" value="–"><span id="pTot">/ –</span></form>
+  <div class="rng-w"><input type="range" id="rng" min="1" max="1" value="1" aria-label="ページ位置"><div class="peek" id="peek" hidden><img alt=""><b></b></div></div>
+  <button class="ib" id="bNext" aria-label="次へ" data-tip="次へ" data-key="→"><i data-icon="chevron-right"></i></button>
+  <div class="zm" aria-label="拡大">
+    <button class="ib" id="bZoomOut" data-tip="縮小" data-key="−" aria-label="縮小"><i data-icon="minus"></i></button>
+    <button id="bZoomPct" data-tip="画面に合わせる" data-key="0">100%</button>
+    <button class="ib" id="bZoomIn" data-tip="拡大" data-key="＋" aria-label="拡大"><i data-icon="plus"></i></button>
+    <button class="ib" id="bLoupe" aria-pressed="false" data-tip="虫眼鏡" data-key="L" aria-label="虫眼鏡"><i data-icon="zoom-in"></i></button>
+  </div>
+  <span class="st" id="st"></span>
+</footer>
+
+<div class="pop" id="pop" hidden></div>
+<div class="tip" id="tip" role="tooltip" hidden></div>
+<canvas class="loupe" id="loupe" hidden aria-hidden="true"></canvas>
+<div class="toast" id="toast" hidden role="status"><span id="toastT"></span><button id="toastB">元に戻す</button></div>
+<input type="file" id="fileIn" accept="application/pdf,.pdf" hidden>
+<input type="file" id="backupIn" accept="application/json,.json" hidden>
+
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

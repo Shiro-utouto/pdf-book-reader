@@ -1,0 +1,10 @@
+node_modules/
+dist/
+dev-dist/
+public/tess/
+test-results/
+playwright-report/
+*.log
+.claude/settings.local.json
+public/pdfjs/
+tests/fixtures/ndl-models/
