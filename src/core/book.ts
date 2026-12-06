@@ -65,6 +65,11 @@ export const clearElCache = () => elCache.clear();
 
 export function buildBook() {
   if (!S.pdf) return;
+  // めくっている（移動している）最中に作り直すと、移動前のページに戻ってしまう。終わってから作り直す
+  if (turning) {
+    rebuildPending = true;
+    return;
+  }
   if (S.seq.length === 0) rebuildSeq();
   layout();
   const bk = $('#book');
@@ -262,6 +267,7 @@ async function curl(fwd: boolean, map: ElMap) {
 
 /* めくっている間は次の操作を待たせる */
 let turning = false;
+let rebuildPending = false;
 let queued: [number, boolean] | null = null;
 let inflight: number[] | null = null;
 let idle: Promise<void> = Promise.resolve();
@@ -312,6 +318,11 @@ export async function goPos(t: number, anim = true): Promise<void> {
   } finally {
     turning = false;
     inflight = null;
+    if (rebuildPending) {
+      // 移動中に画面の大きさなどが変わっていたら、移動先のページで作り直す（続きの操作はそのあと）
+      rebuildPending = false;
+      buildBook();
+    }
     if (queued) {
       const q = queued;
       queued = null;

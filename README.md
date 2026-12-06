@@ -1,7 +1,9 @@
 # PDFブックリーダー
 
-勉強用の、本のようにめくれるPDFビューア。マーカー・付箋・しおり・目次の編集・検索・端末内の文字認識ができます。
-Windows の Chrome / Edge でも iPad の Safari でも使える PWA（インストールできるWebアプリ）で、書き込みはすべて端末の中に保存されます。インターネットがなくても動きます。
+**使ってみる → https://shiro-utouto.github.io/pdf-book-reader/**
+
+勉強用の、本のようにめくれるPDFビューア。マーカー・付箋・しおり・目次の編集・検索・文字認識、英単語の辞書と翻訳ができます。
+Windows の Chrome / Edge でも iPad の Safari でも使える PWA（インストールできるWebアプリ）で、PDFと書き込みはすべて端末の中に保存されます（サーバーには送りません）。翻訳以外はインターネットがなくても動きます。
 
 試作版（claude.ai で作ったもの）は `reference/index.html` にあります。設計メモは `CLAUDE.md`。
 
