@@ -1,5 +1,7 @@
 import { toBlobSync } from '../util';
 import { openBlob } from './shelf';
+import { idb } from '../store/db';
+import type { ShelfBook } from '../types';
 
 /* ---------- 使い方ブック（画像だけのPDFをその場で作る。文字認識のお試し用） ---------- */
 
@@ -54,10 +56,26 @@ const GUIDE: [string, string, string[]][] = [
     '',
     ['・上の「マーカー」を選んで文字をなぞると線が引けます', '・文字のないページや図は、ドラッグで四角く囲めます', '  （文字のあるページでは Shift か「範囲」ボタン）', '・「付箋」を選んでページをクリックするとメモが貼れます', '・色は上の丸いボタンで選べます', '・引いた線をクリックすると色変え・コピー・削除', '・「消しゴム」でなぞると、線や付箋をまとめて消せます', '・付箋はドラッグで動かせます。書いた中身はページに出ます'],
   ],
-  ['3. しおりと目次', '', ['・上のしおりボタン（B キー）で挟み、名前と色を付けられます', '・「目次」で章へ移動。自分で見出しを足したり直したりも', '・「メモ」にしおり・マーカー・付箋が全部並びます', '・一覧から押すと、そのページへ飛びます', '・「メモを書き出す」で復習ノートにできます']],
-  ['4. コピー・検索・文字認識', '', ['・文字を選ぶとマーカー・コピーのメニューが出ます', '・Ctrl + F で本の中を検索できます', '・右上の「文字・翻訳」で、ページの文字を丸ごと表示', '・画像だけのページは「文字認識」で読み取れます（無料）', '・認識した文字はコピーも検索もできるようになります', '・文字認識は端末の中だけで動き、ネットがなくても使えます']],
+  ['3. しおりと目次', '', ['・上のしおりボタン（B キー）で挟み、名前と色を付けられます', '・「目次」で章へ移動。見出しを足したり直したりも', '・「メモ」にしおり・マーカー・付箋が全部並びます', '・一覧から押すと、そのページへ飛びます', '・「メモを書き出す」で復習ノートにできます']],
+  ['4. コピー・検索・文字認識', '', ['・文字を選ぶとマーカー・コピーのメニューが出ます', '・Ctrl + F で本の中を検索できます', '・右上の「文字・翻訳」で、ページの文字を丸ごと表示', '・画像だけのページは「文字認識」で読み取れます', '・認識した文字はコピーも検索もできるようになります', '・文字認識は端末の中で動き、ネットがなくても使えます']],
   ['5. 見開きと保存', '', ['・右上の見開きボタンで 1ページ／見開き を切り替え', '・縦書きの本やマンガは「右綴じ」にすると正しい順に', '・表紙を単独にするかどうか、白紙を入れて左右を直すこともできます', '・下の ＋ − や Ctrl＋ホイール、2本指で拡大。虫眼鏡（L キー）も', '・書き込みは自動保存。次に開くと続きから読めます', '・本棚の「バックアップ」で別の端末に書き込みを移せます', '・同じPDFを開けば、その端末でも続きから読めます']],
 ];
+
+/** 文を、幅 maxW に収まるように折り返す（日本語なので1文字ずつ。句読点・閉じかっこは行頭に来ないようにする） */
+export function wrap(x: { measureText(s: string): { width: number } }, text: string, maxW: number) {
+  const out: string[] = [];
+  let cur = '';
+  for (const ch of Array.from(text)) {
+    if (cur && x.measureText(cur + ch).width > maxW && !/^[、。，．）」』】！？ー]$/.test(ch)) {
+      out.push(cur);
+      cur = '';
+    }
+    cur += ch;
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+const wrapAll = (x: { measureText(s: string): { width: number } }, lines: string[], maxW: number) => lines.flatMap((l) => wrap(x, l, maxW));
 
 export async function openGuide() {
   const W = 1190;
@@ -84,7 +102,7 @@ export async function openGuide() {
       x.fillRect(W - 230, 0, 70, 300);
       x.font = `400 34px ${sans}`;
       x.fillStyle = '#d5dcd6';
-      lines.forEach((l, j) => x.fillText(l, 114, 1300 + j * 56));
+      wrapAll(x, lines, W - 228).forEach((l, j) => x.fillText(l, 114, 1300 + j * 56));
     } else {
       x.fillStyle = '#d23a2a';
       x.fillRect(110, 150, 90, 12);
@@ -92,7 +110,15 @@ export async function openGuide() {
       x.font = `600 64px ${serif}`;
       x.fillText(t, 110, 260);
       x.font = `400 38px ${sans}`;
-      lines.forEach((l, j) => x.fillText(l, 110, 400 + j * 86));
+      // 長い行は紙の幅（左右の余白 110px を除く）で折り返す。続きの行は「・」の分だけ下げる
+      let y = 400;
+      for (const l of lines) {
+        const parts = wrap(x, l, W - 220);
+        parts.forEach((part, k) => {
+          x.fillText(part, k && /^[・ 　]/.test(l) ? 110 + x.measureText('・').width : 110, y);
+          y += k < parts.length - 1 ? 56 : 86;
+        });
+      }
       x.fillStyle = '#8a8a80';
       x.font = `400 28px ${sans}`;
       x.fillText(String(i + 1), W / 2 - 8, H - 90);
@@ -100,5 +126,7 @@ export async function openGuide() {
     const b = toBlobSync(c, 0.85);
     pages.push({ jpg: new Uint8Array(await b.arrayBuffer()), w: W, h: H });
   }
+  // 前に作った使い方ブック（中身が古いもの）は本棚から外す
+  for (const b of (await idb.all<ShelfBook>('books')) || []) if (b.name === '使い方ブック') await idb.del('books', b.fp);
   openBlob(jpegPdf(pages), '使い方ブック');
 }

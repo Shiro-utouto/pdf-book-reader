@@ -146,3 +146,27 @@ test('本がページの欄からはみ出さない（端が切れない）', as
   await page.waitForTimeout(700);
   expect(await fits(), 'パネルを開いたとき').toBe(true);
 });
+
+test('使い方ブック：文字がページの右端からはみ出さない', async ({ page }) => {
+  await page.locator('#bSample').click();
+  await expect(page.locator('#pTot')).toHaveText('/ 6');
+  await page.locator('#bView').click();
+  await page.getByLabel('1ページ', { exact: true }).check();
+  await page.keyboard.press('Escape');
+  for (let p = 2; p <= 6; p++) {
+    await page.locator('#pIn').fill(String(p));
+    await page.locator('#pIn').press('Enter');
+    await expect(page.locator('#pIn')).toHaveValue(String(p));
+    const c = page.locator(`#book .slot .pg[data-p="${p}"] canvas`);
+    await expect(c).toBeAttached();
+    // 右の余白（紙の幅の 5%）に、文字の色（濃い色）の点がないこと
+    const dark = await c.evaluate((cv: HTMLCanvasElement) => {
+      const x0 = Math.floor(cv.width * 0.95);
+      const d = cv.getContext('2d')!.getImageData(x0, 0, cv.width - x0, cv.height).data;
+      let n = 0;
+      for (let i = 0; i < d.length; i += 4) if (d[i] < 120 && d[i + 1] < 120 && d[i + 2] < 120) n++;
+      return n;
+    });
+    expect(dark, `p.${p}`).toBe(0);
+  }
+});
