@@ -124,3 +124,25 @@ test('前回のページから再開・本棚', async ({ page }) => {
   await page.locator('#toastB').click();
   await expect(page.locator('#libList [data-act="rm"]')).toHaveCount(1);
 });
+
+test('本がページの欄からはみ出さない（端が切れない）', async ({ page }) => {
+  const fits = () =>
+    page.evaluate(() => {
+      const st = document.querySelector<HTMLElement>('#stage')!;
+      const bk = document.querySelector('#book')!.getBoundingClientRect();
+      const sr = st.getBoundingClientRect();
+      return st.scrollWidth <= st.clientWidth && st.scrollHeight <= st.clientHeight && bk.left >= sr.left && bk.right <= sr.right && bk.bottom <= sr.bottom;
+    });
+  await openBook(page);
+  for (const [w, h] of [[1440, 900], [1100, 900], [1024, 768], [820, 1180]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForTimeout(500);
+    await waitPage(page, 1);
+    expect(await fits(), `${w}x${h}`).toBe(true);
+  }
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.locator('#bText').click();
+  await page.locator('#bSide').click();
+  await page.waitForTimeout(700);
+  expect(await fits(), 'パネルを開いたとき').toBe(true);
+});

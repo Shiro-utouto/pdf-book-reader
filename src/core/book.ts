@@ -56,7 +56,12 @@ function afterBlankChange() {
 
 function layout() {
   const st = $('#stage');
-  S.L = computeLayout(st.clientWidth - 32, st.clientHeight - 32, S.view.mode, S.A, G.zoom);
+  // 周りの余白は CSS から読む（決め打ちにすると、余白を変えたときに本がはみ出して端が切れる）
+  const cs = getComputedStyle(st);
+  const padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+  const padY = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+  // 小数点以下の丸めで 1px はみ出してスクロールバーが出ないよう、2px 余裕をみる
+  S.L = computeLayout(st.clientWidth - padX - 2, st.clientHeight - padY - 2, S.view.mode, S.A, G.zoom);
 }
 
 /** 描画済みのページを最大16枚まで使い回す */
